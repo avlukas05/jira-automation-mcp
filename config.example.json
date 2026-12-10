@@ -1,0 +1,5 @@
+{
+  "jira_site": "yourcompany.atlassian.net",
+  "jira_email": "you@yourcompany.com",
+  "keychain_service": "jira-automation-token"
+}
