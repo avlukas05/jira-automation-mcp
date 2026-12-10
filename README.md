@@ -16,13 +16,29 @@ It uses Atlassian's [Automation rule management API](https://developer.atlassian
 
 ## One-time setup
 
+### 0. Get the code
+
+Needs [uv](https://docs.astral.sh/uv/). uv installs Python 3.12 and the MCP SDK for you.
+
+```bash
+git clone https://github.com/avlukas05/jira-automation-mcp.git ~/jira-automation-mcp
+```
+
 ### 1. API token in the macOS Keychain
 
-Create a **classic** API token at https://id.atlassian.com/manage-profile/security/api-tokens, using an account that is a Jira admin or a project admin on the projects you want to automate. Then store it. The command prompts for the value, so it never lands in a file or your shell history:
+The server signs in to Jira with your email plus an Atlassian **API token**, which works like a password for scripts. The token has the same access as your account, so use an account that is a Jira admin, or a project admin on the projects you want to automate.
+
+1. Go to https://id.atlassian.com/manage-profile/security/api-tokens, signed in as that account.
+2. Select **Create API token**. Don't choose **Create API token with scopes**: scoped tokens only work through `api.atlassian.com/ex/...` URLs, and the automation API doesn't document any scopes.
+3. Name it `jira-automation-mcp` and pick an expiry. The maximum is 365 days. When it expires, create a new token and store it again with the command below.
+4. Select **Create**, then **Copy to clipboard**. Atlassian shows the token only once.
+5. Store it in the Keychain. The command prompts for the value, so it never lands in a file or your shell history:
 
 ```bash
 security add-generic-password -U -a "$USER" -s jira-automation-token -w
 ```
+
+To revoke the token, use the same Atlassian page. If your organization blocks API tokens, an Atlassian org admin has to allow them.
 
 ### 2. Config
 
@@ -46,7 +62,8 @@ uv run python -m unittest discover -s tests -v   # offline tests, no Jira calls
 ### 4. Register with Droid
 
 ```bash
-droid mcp add jira-automation /Users/andrealukas/jira-automation-mcp/.venv/bin/python /Users/andrealukas/jira-automation-mcp/server.py
+cd ~/jira-automation-mcp
+droid mcp add jira-automation "$PWD/.venv/bin/python" "$PWD/server.py"
 droid mcp list
 ```
 
