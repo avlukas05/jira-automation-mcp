@@ -32,11 +32,13 @@ The server signs in to Jira with your email plus an Atlassian **API token**, whi
 2. Select **Create API token**. Don't choose **Create API token with scopes**: scoped tokens only work through `api.atlassian.com/ex/...` URLs, and the automation API doesn't document any scopes.
 3. Name it `jira-automation-mcp` and pick an expiry. The maximum is 365 days. When it expires, create a new token and store it again with the command below.
 4. Select **Create**, then **Copy to clipboard**. Atlassian shows the token only once.
-5. With the token still on the clipboard, store it in the Keychain and then clear the clipboard. Don't paste it into the `security ... -w` prompt: that prompt keeps only the first 128 characters, and Atlassian tokens are longer.
+5. Set up `config.json` (step 2 below), then, with the token still on the clipboard, run:
 
 ```bash
-security add-generic-password -U -a "$USER" -s jira-automation-token -w "$(pbpaste)" && pbcopy < /dev/null
+python3 store_token.py
 ```
+
+It reads the token from the clipboard, checks with Jira that it works, saves it to the Keychain, and clears the clipboard. It never prints the token, and it saves nothing if Jira rejects the token. Don't paste the token into a `security ... -w` prompt: that prompt keeps only the first 128 characters, and Atlassian tokens are longer.
 
 To revoke the token, use the same Atlassian page. If your organization blocks API tokens, an Atlassian org admin has to allow them.
 
