@@ -333,6 +333,21 @@ class ServerToolTests(Base):
         with self.assertRaisesRegex(ToolError, "128 characters"):
             self.server.check_setup()
 
+    def test_check_setup_reports_missing_admin_rights(self):
+        real = self.fake.__call__
+
+        def forbid(method, url, body, headers):
+            if "/rule/summary" in url:
+                raise HttpError(403, method, url, "")
+            return real(method, url, body, headers)
+
+        self.api._transport = forbid
+        out = self.server.check_setup()
+        self.assertIn("403", out["automation_api"])
+        from mcp.server.mcpserver.exceptions import ToolError
+        with self.assertRaisesRegex(ToolError, "site admin"):
+            self.server.list_rules()
+
     def test_check_setup(self):
         out = self.server.check_setup()
         self.assertEqual(out["cloud_id"], CLOUD)

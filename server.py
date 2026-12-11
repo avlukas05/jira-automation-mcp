@@ -60,6 +60,13 @@ def reports_errors(fn: Callable[..., Any]) -> Callable[..., Any]:
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
             return fn(*args, **kwargs)
+        except HttpError as e:
+            if e.status == 403 and "/automation/public/" in str(e):
+                raise ToolError(
+                    f"{e}\nAtlassian refused this automation request (HTTP 403). Managing rules through the API "
+                    "generally needs a Jira site admin (global administrator); project admin alone may not be "
+                    "enough. Ask a Jira admin to grant that, or to run this tool with an admin account.") from e
+            raise ToolError(str(e)) from e
         except JiraError as e:
             raise ToolError(str(e)) from e
     return wrapper
@@ -79,10 +86,17 @@ def check_setup() -> dict[str, Any]:
             f"Jira rejected the sign-in for {m.api.config.email} (HTTP 401). Check that the email owns the token, "
             "that it is a classic token (not 'with scopes') and not expired or revoked, and that it was stored "
             "in full: the 'security ... -w' prompt keeps only 128 characters, so store it with -w \"$(pbpaste)\".")
-    rules = m.api.rule_summaries()
-    return {"site": m.api.config.site, "signed_in_as": me.get("displayName"),
-            "account_id": me.get("accountId"), "cloud_id": m.api.cloud_id(),
-            "automation_api": "reachable", "rules_visible": len(rules)}
+    result: dict[str, Any] = {"site": m.api.config.site, "signed_in_as": me.get("displayName"),
+                              "account_id": me.get("accountId"), "cloud_id": m.api.cloud_id()}
+    try:
+        result["rules_visible"] = len(m.api.rule_summaries())
+        result["automation_api"] = "rule management works"
+    except HttpError as e:
+        if e.status != 403:
+            raise
+        result["automation_api"] = ("sign-in works, but listing rules was refused (HTTP 403). Rule management "
+                                    "through the API generally needs a Jira site admin.")
+    return result
 
 
 @mcp.tool(annotations=READ)

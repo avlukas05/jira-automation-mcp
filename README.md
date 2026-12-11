@@ -26,7 +26,7 @@ git clone https://github.com/avlukas05/jira-automation-mcp.git ~/jira-automation
 
 ### 1. API token in the macOS Keychain
 
-The server signs in to Jira with your email plus an Atlassian **API token**, which works like a password for scripts. The token has the same access as your account, so use an account that is a Jira admin, or a project admin on the projects you want to automate.
+The server signs in to Jira with your email plus an Atlassian **API token**, which works like a password for scripts. The token has the same access as your account. Use a **Jira site admin** (global administrator) account: Atlassian refuses rule listing and management (HTTP 403) for project admins, even in their own projects. Atlassian's template search works without admin rights.
 
 1. Go to https://id.atlassian.com/manage-profile/security/api-tokens, signed in as that account.
 2. Select **Create API token**. Don't choose **Create API token with scopes**: scoped tokens only work through `api.atlassian.com/ex/...` URLs, and the automation API doesn't document any scopes.
@@ -122,7 +122,7 @@ Each trigger, condition and action has its own config format (`value`), and Atla
 
 ## Limits
 
-- Multi-project and all-project rules need Jira admin. Single-project rules need project admin on that project.
+- Rule management needs a Jira site admin. With project admin only, `check_setup` signs in but reports that listing rules was refused (HTTP 403).
 - Rules that use connections (for example to another Atlassian site or an OAuth service) can't be copied through the API. Duplicate those in Jira.
 - Atlassian says Forge and OAuth apps can't use this API. That's why this server uses an API token.
 - The API calls go to `api.atlassian.com`. If your site needs the site-local gateway instead, set `"automation_base_url": "https://<your-site>/gateway/api"` in `config.json`.
