@@ -320,6 +320,19 @@ class ServerToolTests(Base):
         with self.assertRaises(ToolError):
             self.server.update_rule("r-on", {"name": "x"})
 
+    def test_check_setup_explains_rejected_sign_in(self):
+        from mcp.server.mcpserver.exceptions import ToolError
+        real = self.fake.__call__
+
+        def reject(method, url, body, headers):
+            if url.endswith("/rest/api/3/myself"):
+                raise HttpError(401, method, url, "Client must be authenticated")
+            return real(method, url, body, headers)
+
+        self.api._transport = reject
+        with self.assertRaisesRegex(ToolError, "128 characters"):
+            self.server.check_setup()
+
     def test_check_setup(self):
         out = self.server.check_setup()
         self.assertEqual(out["cloud_id"], CLOUD)

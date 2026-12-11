@@ -12,7 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from jira_api import JiraApi, JiraError, load_config
+from jira_api import HttpError, JiraApi, JiraError, load_config
 from rules import RuleManager
 
 INSTRUCTIONS = """\
@@ -70,7 +70,15 @@ def reports_errors(fn: Callable[..., Any]) -> Callable[..., Any]:
 def check_setup() -> dict[str, Any]:
     """Check sign-in, the Jira site's cloud id, and access to the automation API."""
     m = manager()
-    me = m.api.myself()
+    try:
+        me = m.api.myself()
+    except HttpError as e:
+        if e.status != 401:
+            raise
+        raise JiraError(
+            f"Jira rejected the sign-in for {m.api.config.email} (HTTP 401). Check that the email owns the token, "
+            "that it is a classic token (not 'with scopes') and not expired or revoked, and that it was stored "
+            "in full: the 'security ... -w' prompt keeps only 128 characters, so store it with -w \"$(pbpaste)\".")
     rules = m.api.rule_summaries()
     return {"site": m.api.config.site, "signed_in_as": me.get("displayName"),
             "account_id": me.get("accountId"), "cloud_id": m.api.cloud_id(),
